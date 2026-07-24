@@ -1,0 +1,47 @@
+name: Executar Simulação SSD (GitHub Action Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      area_ha:
+        description: 'Área da Pastagem em hectares (ha)'
+        required: true
+        default: '50.0'
+      num_animals_ua:
+        description: 'Número Total de Animais (UAs de 450 kg)'
+        required: true
+        default: '85.0'
+      municipality:
+        description: 'Município (para resgate agrometeorológico GDD)'
+        required: true
+        default: 'Pirassununga, SP'
+      cost_gmd:
+        description: 'Custo da Atividade em GMD (kg/dia por UA)'
+        required: true
+        default: '0.30'
+      api_key:
+        description: 'Google AI Studio API Key (Opcional - se informada substitui o secret)'
+        required: false
+
+jobs:
+  run-ssd-simulation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run LangGraph SSD Engine
+        env:
+          INPUT_AREA_HA: ${{ inputs.area_ha }}
+          INPUT_NUM_ANIMALS_UA: ${{ inputs.num_animals_ua }}
+          INPUT_MUNICIPALITY: ${{ inputs.municipality }}
+          INPUT_COST_GMD: ${{ inputs.cost_gmd }}
+          INPUT_API_KEY: ${{ inputs.api_key }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python run_action.py
