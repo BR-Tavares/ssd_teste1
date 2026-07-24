@@ -182,7 +182,12 @@ def node_mantenance_and_cost(state: PastureSSDState) -> Dict[str, Any]:
     else:
         status_color = "red"     # Deficit de Mantença (perda de peso)
         
-    # 7. Série Temporal de GMD dos Últimos 15 Dias
+    # 7. Balanço de Arrobas (@/mês) - 1 @ = 30 kg de ganho de peso vivo
+    total_weight_gain_month = real_gmd * uas * 30.0
+    arrobas_balance_month = round(total_weight_gain_month / 30.0, 2)
+    arrobas_ha_month = round(arrobas_balance_month / area, 2) if area > 0 else 0.0
+
+    # 8. Série Temporal de GMD dos Últimos 15 Dias
     climate_info = state.get("climate_info", {})
     gdd_15days = climate_info.get("daily_gdd_15days", [])
     dates_15days = climate_info.get("daily_dates_15days", [])
@@ -210,6 +215,8 @@ def node_mantenance_and_cost(state: PastureSSDState) -> Dict[str, Any]:
         "cost_dmi_kg_ha_day": round(cost_dmi_ha_day, 1),
         "real_gmd_kg_day": real_gmd,
         "gmd_status_color": status_color,
+        "arrobas_balance_month": arrobas_balance_month,
+        "arrobas_ha_month": arrobas_ha_month,
         "daily_gmd_15days": daily_gmd_15days,
         "daily_dates_15days": dates_15days,
         "active_nodes": active
