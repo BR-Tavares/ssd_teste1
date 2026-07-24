@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSD Manejo de Pastagens — Sala de Controle Industrial</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js & Mermaid.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="dark-theme">
+
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+        <div class="logo-container">
+            <div class="logo-icon"><i class="fa-solid fa-seedling"></i></div>
+            <div>
+                <h1>SSD Pastagens <span>v2.0 LangGraph</span></h1>
+                <p>Sistema de Suporte à Decisão em Manejo de <em>Brachiaria Marandu</em></p>
+            </div>
+        </div>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('dashboard-tab')">
+                <i class="fa-solid fa-chart-line"></i> Dashboard Industrial
+            </button>
+            <button class="tab-btn" onclick="switchTab('settings-tab')">
+                <i class="fa-solid fa-sliders"></i> Configurações & Gemma 4
+            </button>
+        </div>
+        <div class="api-status-badge" id="apiStatusBadge">
+            <span class="status-dot red"></span> API Key Ausente
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="main-container">
+
+        <!-- TAB 1: DASHBOARD INDUSTRIAL -->
+        <section id="dashboard-tab" class="tab-content active">
+
+            <!-- Input Control Bar -->
+            <div class="control-panel glass-card">
+                <form id="simulationForm" onsubmit="runSimulation(event)">
+                    <div class="input-grid">
+                        <div class="input-group">
+                            <label for="area_ha"><i class="fa-solid fa-ruler-combined"></i> Área da Pastagem (ha):</label>
+                            <input type="number" id="area_ha" value="50" step="1" min="1" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="num_animals_ua"><i class="fa-solid fa-cow"></i> Nº de Animais (UAs de 450 kg):</label>
+                            <input type="number" id="num_animals_ua" value="85" step="1" min="1" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="municipality"><i class="fa-solid fa-location-dot"></i> Município (GDD Clima):</label>
+                            <input type="text" id="municipality" value="Pirassununga, SP" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="cost_gmd"><i class="fa-solid fa-coins"></i> Custo da Atividade (GMD kg/dia):</label>
+                            <input type="number" id="cost_gmd" value="0.30" step="0.05" min="0" required>
+                        </div>
+                        <div class="input-group btn-container">
+                            <button type="submit" class="btn-primary" id="btnRun">
+                                <i class="fa-solid fa-play"></i> Processar LangGraph
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- KPI Cards Grid -->
+            <div class="kpi-grid">
+                
+                <!-- Card 1: Balanço de Carga Animal (Lotação vs Capacidade) -->
+                <div class="kpi-card glass-card">
+                    <div class="kpi-header">
+                        <span>Balanço da Carga Animal (UA/ha)</span>
+                        <i class="fa-solid fa-scale-balanced icon-cyan"></i>
+                    </div>
+                    <div class="stocking-comparison-box">
+                        <div class="stocking-item">
+                            <span class="stocking-label">Lotação Instalada</span>
+                            <div class="stocking-value" id="stockingRateVal">1.70 <span>UA/ha</span></div>
+                        </div>
+                        <div class="stocking-divider">vs</div>
+                        <div class="stocking-item">
+                            <span class="stocking-label">Capacidade Suporte</span>
+                            <div class="stocking-value capacity" id="capacityVal">1.40 <span>UA/ha</span></div>
+                        </div>
+                    </div>
+                    <div class="capacity-bar-bg">
+                        <div class="capacity-bar-fill red" id="capacityBarFill" style="width: 121%;"></div>
+                    </div>
+                    <div class="capacity-status-tag red" id="capacityStatusTag">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Superlotação: +0.30 UA/ha acima da capacidade
+                    </div>
+                </div>
+
+                <!-- Card 2: Ganho Médio Diário (GMD Real) -->
+                <div class="kpi-card glass-card" id="gmdCard">
+                    <div class="kpi-header">
+                        <span>Desempenho Nutricional (GMD Real)</span>
+                        <i class="fa-solid fa-chart-simple icon-gold"></i>
+                    </div>
+                    <div class="metric-main">
+                        <div class="metric-big" id="gmdRealVal">+0.55 <span>kg/dia</span></div>
+                        <div class="metric-badge green" id="gmdBadge">Lucro Acima do Custo</div>
+                    </div>
+                    <div class="metric-sub">
+                        <span id="costGmdLabel"><i class="fa-solid fa-flag-checkered"></i> Custo da Atividade: 0.30 kg/dia</span>
+                        <span id="maintenanceLabel"><i class="fa-solid fa-anchor"></i> Mantença: 0.00 kg/dia (27.0 kg MS/ha/dia)</span>
+                    </div>
+                </div>
+
+                <!-- Card 3: Cartas de Controle (ECC e Fecal) -->
+                <div class="kpi-card glass-card">
+                    <div class="kpi-header">
+                        <span>Cartas de Controle (Tendências)</span>
+                        <i class="fa-solid fa-chart-line icon-purple"></i>
+                    </div>
+                    <div class="sparkline-row">
+                        <div class="spark-label">
+                            <span>Agente 1 - ECC Animal:</span>
+                            <strong id="eccValDisplay">2.8 / 5.0</strong>
+                        </div>
+                        <canvas id="sparklineEcc" width="140" height="30"></canvas>
+                    </div>
+                    <div class="sparkline-row">
+                        <div class="spark-label">
+                            <span>Agente 2 - Score Fecal:</span>
+                            <strong id="fecalValDisplay">2.0 (Mole)</strong>
+                        </div>
+                        <canvas id="sparklineFecal" width="140" height="30"></canvas>
+                    </div>
+                </div>
+
+                <!-- Card 4: Seta Orientada de Decisão do LangGraph -->
+                <div class="kpi-card glass-card decision-card">
+                    <div class="kpi-header">
+                        <span>Decisão de Ação Corretiva</span>
+                        <i class="fa-solid fa-compass icon-orange"></i>
+                    </div>
+                    <div class="arrow-container">
+                        <div class="arrow-icon down-red" id="trendArrow">
+                            <i class="fa-solid fa-circle-arrow-down"></i>
+                        </div>
+                        <div class="arrow-text">
+                            <h3 id="decisionActionTitle">REDUZIR LOTAÇÃO</h3>
+                            <p id="reductionQuantityText">Descarte / Redução de 15.0 UAs</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- LangGraph Flowchart Section -->
+            <div class="flowchart-section glass-card">
+                <div class="section-title">
+                    <h2><i class="fa-solid fa-network-wired"></i> Fluxograma Vivo do Grafo de Estados (LangGraph)</h2>
+                    <span class="badge-source" id="agrometeoSource">Fonte Capim: Modelo Embrapa/ESALQ via Open-Meteo</span>
+                </div>
+                <div class="mermaid-wrapper" id="mermaidWrapper">
+                    <div id="mermaidGraphContainer"></div>
+                </div>
+            </div>
+
+            <!-- Charts Section (GMD Time Series & Forage Control) -->
+            <div class="charts-grid">
+                <div class="chart-card glass-card">
+                    <h3><i class="fa-solid fa-chart-line"></i> Série Temporal do GMD (kg/dia) — Últimos 15 Dias</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="gmdTimeSeriesChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card glass-card">
+                    <h3><i class="fa-solid fa-microchip"></i> Balanço de Forragem (kg MS/ha/dia)</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="forageControlChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diagnostic Summary Banner -->
+            <div class="summary-banner glass-card" id="summaryBanner">
+                <div class="banner-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="banner-text">
+                    <h4>Diagnóstico do SSD:</h4>
+                    <p id="recommendationText">Aguardando execução da simulação. Preencha as entradas e clique em 'Processar LangGraph'.</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- TAB 2: CONFIGURAÇÕES & AGENTES GEMMA 4 -->
+        <section id="settings-tab" class="tab-content">
+            <div class="settings-container glass-card">
+                <h2><i class="fa-solid fa-gears"></i> Configurações da API & Prompts dos Agentes Multimodais Gemma 4</h2>
+                
+                <form id="settingsForm" onsubmit="saveSettings(event)">
+                    
+                    <!-- API Key Section -->
+                    <div class="setting-group">
+                        <label for="api_key"><i class="fa-solid fa-key"></i> Google AI Studio API Key (Obrigatória):</label>
+                        <div class="api-key-input">
+                            <input type="password" id="api_key" placeholder="AIzaSy..." required>
+                            <button type="button" onclick="togglePasswordVisibility()"><i class="fa-solid fa-eye"></i></button>
+                        </div>
+                        <small>Obtenha sua chave no Google AI Studio para invocar o modelo multimodal Gemma 4 26B.</small>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Agente 1: ECC Animal -->
+                    <div class="agent-setting-block">
+                        <h3><i class="fa-solid fa-cow"></i> Agente 1: Visão ECC (Escore de Condição Corporal Bovino)</h3>
+                        <div class="setting-row">
+                            <div class="upload-box">
+                                <label><i class="fa-solid fa-image"></i> Anexar Imagem do Gado:</label>
+                                <input type="file" id="image_ecc_file" accept="image/*" onchange="handleImageUpload('ecc')">
+                                <div class="image-preview" id="preview_ecc">
+                                    <span>Nenhuma imagem anexada</span>
+                                </div>
+                            </div>
+                            <div class="prompt-box">
+                                <label for="prompt_ecc"><i class="fa-solid fa-comment-dots"></i> Prompt Editável do Agente 1 (ECC):</label>
+                                <textarea id="prompt_ecc" rows="4"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- Agente 2: Score Fecal -->
+                    <div class="agent-setting-block">
+                        <h3><i class="fa-solid fa-poop"></i> Agente 2: Visão Fecal (Consistência Ruminal)</h3>
+                        <div class="setting-row">
+                            <div class="upload-box">
+                                <label><i class="fa-solid fa-image"></i> Anexar Imagem das Fezes:</label>
+                                <input type="file" id="image_fecal_file" accept="image/*" onchange="handleImageUpload('fecal')">
+                                <div class="image-preview" id="preview_fecal">
+                                    <span>Nenhuma imagem anexada</span>
+                                </div>
+                            </div>
+                            <div class="prompt-box">
+                                <label for="prompt_fecal"><i class="fa-solid fa-comment-dots"></i> Prompt Editável do Agente 2 (Fecal):</label>
+                                <textarea id="prompt_fecal" rows="4"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-save-container">
+                        <button type="submit" class="btn-success">
+                            <i class="fa-solid fa-floppy-disk"></i> Salvar Configurações & Prompts
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
