@@ -1,7 +1,9 @@
-name: Deploy Dashboard to GitHub Pages
+name: SSD Pastagens CI/CD & Deploy
 
 on:
   push:
+    branches: [ main, master ]
+  pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
@@ -15,14 +17,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  test-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Backend Unittests
+        run: |
+          python -m unittest tests/test_ssd_langgraph.py
 
       - name: Prepare Static Dashboard Files
         run: |
